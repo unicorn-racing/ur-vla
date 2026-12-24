@@ -232,30 +232,32 @@ It corrects lens, zoom and pitch, but not the mounting height, so put the camera
 
 ## Results
 
-Three tracks that were not in the training data, random starts, 16 per track. The model decides every 0.25 s and each plan arrives 0.25 s late.
+Three tracks that were not in the training data, random starts, two seeds of 16 per track (one seed with the text switched off). The model decides every 0.25 s and each plan arrives 0.25 s late.
 A run fails if any corner of the car touches a duct or the two cars overlap.
 
-| Situation | Instruction | Runs without contact | Overtook | Mean speed |
-|---|---|:---:|:---:|:---:|
-| Alone | Drive normally. Stay behind the car ahead. | **48/48** | – | 1.39 m/s |
-| Follow a slower car | Drive normally. Stay behind the car ahead. | **48/48** | – | 0.66 m/s |
-| Overtake a slower car | Go fast. Overtake slower cars. | **48/48** | 48/48 | 1.87 m/s |
-| Two cars, both driven by the model | Go fast. Overtake slower cars. | **48/48** | 48/48 | 1.98 m/s |
+| Runs without contact | Instruction | **UR-VLA** | Small CNN | UR-VLA, text switched off | Teacher (sees exact state) | UR-VLA overtook | UR-VLA mean speed |
+|---|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Alone | Drive normally. Stay behind the car ahead. | **96/96** | 96/96 | 48/48 | 96/96 | – | 1.39 m/s |
+| Follow a slower car | Drive normally. Stay behind the car ahead. | **96/96** | 95/96 | 23/48 | 96/96 | – | 0.64 m/s |
+| Overtake a slower car | Go fast. Overtake slower cars. | **95/96** | 88/96 | 29/48 | 96/96 | 95/96 | 1.84 m/s |
+| Two cars, both driven by the model | Go fast. Overtake slower cars. | **96/96** | 96/96 | 43/48 | 96/96 | 96/96 | 1.98 m/s |
 
-*First of two sets of start positions. The second set and the same runs with the small CNN, the teacher and the text switched off are being measured and will be added.*
-
-- **Is the text true?** Mostly. Checked against the simulator on 57,289 texts: a car in view is mentioned 99.9 % of the time, a mentioned car is really there 98.3 %, its distance is off by 0.04 m (median), the side of the bend is right 96.7 % and the car's own position 97.6 %.
+- **The one failure.** Overtaking on `serp`, seed 1: in a left bend the model waited behind the car, then switched to passing on the right. The car left
+  the picture, the model misread the bend and its own position, and it touched the duct.
+- **The CNN with two cars** did not touch either, but overtook in only 7 of 96 runs.
+- **Is the text true?** Mostly. Checked against the simulator on 114,384 texts: a car in view is mentioned 99.9 % of the time, a mentioned car is really there 98.3 %, its distance is off by 0.04 m (median), the side of the bend is right 96.8 % and the car's own position 97.5 %.
 - **Does the text matter?** Yes. In the same picture, a plan replaced by "I stop" stops the car every time, "0.5 m/s" gives 0.52 m/s and "1.5 m/s"
   gives 1.50 m/s; "move left" and "move right" end 0.59 m apart (`python -m ur_vla_sim.check_influence`).
-- **Is text needed for safe driving?** No. A version trained to act without text drove as safely, and so does a small CNN on the same data for
+- **Is text needed for safe driving?** Not in general. This model learned to act on its text, so switching it off makes it worse (table). But a version trained to act without text drove as safely, and so does a small CNN on the same data for
   most tasks. The text gives instructions in plain language, an explanation, and a way to change the action.
-- **Time per decision** (RTX 4080 SUPER, nothing else running): 157 ms with text, 31 ms without; 503 ms if not compiled.
+- **Time per decision** (RTX 4080 SUPER, nothing else running): 165 ms with text, 26 ms without; 592 ms if not compiled (`python -m ur_vla.benchmark examples/*.jpg`).
 
 Reproduce:
 
 ```bash
 scripts/evaluate_all.sh vla                         # 24 runs of 16 cars, about 1 h on an RTX 4080; JOBS=1 for less memory
 scripts/evaluate_all.sh cnn --driver cnn
+SEEDS=0 scripts/evaluate_all.sh vla-no-text --text none
 scripts/evaluate_all.sh expert --driver expert
 python -m ur_vla_sim.summarize runs/
 python -m ur_vla_sim.check_text runs/vla_*.npz
