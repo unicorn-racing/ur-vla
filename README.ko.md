@@ -161,6 +161,8 @@ command.steer, command.speed, command.status  # [rad] + 왼쪽, [m/s], "ok" 또�
 
 사진, 바퀴 속도, 모델의 답 가운데 하나라도 끊기면 속도 명령이 0이 되고 `status`에 이유가 나옵니다. 달리는 중에 `driver.config.instruction`을 바꿔도 됩니다.
 
+조향은 길에서 0.40 m + 0.15초 × 속도(0.3~0.8 m)만큼 앞의 점을 따라갑니다. 차가 좌우로 흔들리면 `DriverConfig(lookahead=Lookahead(base=0.40, per_speed=0.45, shortest=0.7, longest=1.5))`처럼 늘립니다. 길수록 차분하지만 굽이 안쪽을 더 자릅니다.
+
 **모델을 다른 컴퓨터에서:** 차 위의 작은 컴퓨터에는 numpy와 pillow만 있으면 됩니다.
 
 ```bash

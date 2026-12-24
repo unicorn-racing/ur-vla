@@ -171,6 +171,9 @@ command.steer, command.speed, command.status  # [rad] + = left, [m/s], "ok" or w
 If pictures, wheel speed or answers stop coming, the speed command goes to 0 and `status` gives the reason. You can change
 `driver.config.instruction` while driving.
 
+The steering follows a point of the path 0.40 m + 0.15 s x speed ahead, between 0.3 and 0.8 m. If the car weaves, make it longer:
+`DriverConfig(lookahead=Lookahead(base=0.40, per_speed=0.45, shortest=0.7, longest=1.5))`. Longer is calmer but cuts the inside of bends.
+
 **Model on another computer:** the small computer on the car needs only numpy and pillow.
 
 ```bash

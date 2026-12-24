@@ -23,7 +23,7 @@ import numpy as np
 import torch
 
 from ur_vla.language import instruction, task_id
-from ur_vla.tracker import Tracker
+from ur_vla.tracker import LOOKAHEAD, Lookahead, Tracker
 
 from . import drivers
 from .env import CAR_LENGTH, CAR_WIDTH, CONTROL_DT, NO_CAR, PairEnv
@@ -67,7 +67,7 @@ class ScriptedLeader:
 
 
 def run(track, scenario, driver, runs=16, seconds=0, period=0.2, delay=0.0, measured=False, speed=None, interaction=None,
-        unseen_words=False, seed=0, record_graph=True):  # fmt: skip
+        unseen_words=False, seed=0, record_graph=True, lookahead=LOOKAHEAD):  # fmt: skip
     """driver: None (expert) or an object from drivers.py. -> summary dict, log arrays"""
     rng = np.random.default_rng(1000 + seed)
     solo = scenario == "solo"
@@ -98,7 +98,7 @@ def run(track, scenario, driver, runs=16, seconds=0, period=0.2, delay=0.0, meas
         by_policy[1::2] = False
     every, late = int(round(period / CONTROL_DT)), int(round(delay / CONTROL_DT))
 
-    tracker = Tracker(n)
+    tracker = Tracker(n, lookahead=lookahead)
     alive, why, end = np.ones(n, bool), np.array([""] * n, object), np.full(n, ticks * CONTROL_DT)
     driven, worst = np.zeros(n), np.zeros(n)
     order, passed = np.zeros(n, int), np.zeros(n, int)
@@ -188,6 +188,7 @@ def main():
     ap.add_argument("--seconds", type=float, default=0, help="default: one slow lap for solo, 60 s otherwise")
     ap.add_argument("--period", type=float, default=0.25)
     ap.add_argument("--delay", type=float, default=0.25)
+    ap.add_argument("--lookahead", type=float, nargs=4, metavar=("BASE", "PER_SPEED", "SHORTEST", "LONGEST"), help="pure pursuit [m]")
     ap.add_argument("--measured", action="store_true", help="use the computing time of this computer (at most 4 runs)")
     ap.add_argument("--speed", choices=("fast", "normal", "safe"))
     ap.add_argument("--interaction", choices=("pass", "stay", "left", "right"))
@@ -200,7 +201,7 @@ def main():
         ap.error("--measured needs --driver vla and --runs 4 or less")
     driver = drivers.make(a.driver, a.model, a.text, a.measured)
     summary, log = run(a.track, a.scenario, driver, a.runs, a.seconds, a.period, a.delay, a.measured, a.speed, a.interaction,
-                       a.unseen_words, a.seed, not a.no_graph)  # fmt: skip
+                       a.unseen_words, a.seed, not a.no_graph, Lookahead(*a.lookahead) if a.lookahead else LOOKAHEAD)  # fmt: skip
     summary.update(driver=a.driver, text=a.text if a.driver == "vla" else "")
     print("RESULT", json.dumps(summary), flush=True)
     if a.out:

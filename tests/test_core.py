@@ -13,7 +13,7 @@ from ur_vla.driver import Driver, DriverConfig
 from ur_vla.interface import Plan, RemotePolicy
 from ur_vla.language import INSTRUCTIONS, instruction, split_task, task_id
 from ur_vla.server import make_server
-from ur_vla.tracker import Tracker, pure_pursuit
+from ur_vla.tracker import Lookahead, Tracker, pure_pursuit
 
 IMAGE = np.zeros((320, 512, 3), np.uint8)
 
@@ -48,6 +48,17 @@ def test_pure_pursuit_steers_to_the_radius():
     for r in (1.2, 3.0, -2.0):
         steer = pure_pursuit(arc(r)[None], np.array([1.0]))[0]
         assert steer == pytest.approx(math.atan(0.335 / r), abs=0.02)
+
+
+def test_lookahead():
+    assert Lookahead()(np.array([0.0, 1.0, 9.0])) == pytest.approx([0.4, 0.55, 0.8])
+    path = arc(2.0)[None]
+    far = Lookahead(0.4, 0.45, 0.7, 1.5)
+    assert pure_pursuit(path, np.array([1.0]), lookahead=far)[0] == pytest.approx(math.atan(0.335 / 2), abs=0.02)
+    # longer than the path: steer to its last point, not to its first
+    bent = np.stack([np.linspace(0.3, 2.4, 8), np.r_[np.zeros(7), 1.0]], -1)[None]
+    assert pure_pursuit(bent, np.array([1.0]), lookahead=Lookahead(9, 0, 0, 9))[0] > 0.05
+    assert Driver(FakePolicy(arc(2.0)), DriverConfig(lookahead=far)).tracker.lookahead is far
 
 
 def test_late_plan_still_gives_the_right_path():

@@ -16,7 +16,24 @@ class VehicleGeometry:
     max_steer: float = math.radians(30)  # [rad] at the wheels
 
 
+@dataclass(frozen=True)
+class Lookahead:
+    """Pure pursuit steers to the point of the path this far away: clip(base + per_speed * measured speed, shortest, longest) [m].
+
+    Longer is calmer but cuts the inside of bends. The defaults are the ones used in the evaluations.
+    """
+
+    base: float = 0.40
+    per_speed: float = 0.15
+    shortest: float = 0.3
+    longest: float = 0.8
+
+    def __call__(self, speed):
+        return np.clip(self.base + self.per_speed * speed, self.shortest, self.longest)
+
+
 SLASH = VehicleGeometry()
+LOOKAHEAD = Lookahead()
 
 
 def _to_local(dx, dy, yaw):
@@ -24,13 +41,15 @@ def _to_local(dx, dy, yaw):
     return c * dx + s * dy, -s * dx + c * dy
 
 
-def pure_pursuit(waypoints, speed, geometry=SLASH):
+def pure_pursuit(waypoints, speed, geometry=SLASH, lookahead=LOOKAHEAD):
     """waypoints (n, K, 2) in the current car frame, speed (n,) -> steering angle (n,) [rad, + = left]."""
     n = len(waypoints)
-    look = np.clip(0.40 + 0.15 * speed, 0.3, 0.8)
+    look = lookahead(speed)
     pts = np.concatenate([np.zeros((n, 1, 2)), waypoints], 1)
     dist = np.hypot(pts[..., 0], pts[..., 1])
-    j = np.maximum((dist >= look[:, None]).argmax(1), 1)  # first point beyond the look-ahead distance
+    beyond = dist >= look[:, None]
+    beyond[:, -1] = True  # path shorter than the look-ahead distance: steer to its end
+    j = np.maximum(beyond.argmax(1), 1)  # first point beyond the look-ahead distance
     row = np.arange(n)
     a, b = dist[row, j - 1], dist[row, j]
     t = np.clip((look - a) / np.maximum(b - a, 1e-3), 0, 1)[:, None]
@@ -44,8 +63,8 @@ class Tracker:
 
     STOP_BELOW = 0.12  # [m/s] a smaller target speed means "stop"
 
-    def __init__(self, n=1, geometry=None, points=8):
-        self.geometry = geometry or SLASH
+    def __init__(self, n=1, geometry=None, points=8, lookahead=None):
+        self.geometry, self.lookahead = geometry or SLASH, lookahead or LOOKAHEAD
         self.pose = np.zeros((n, 3))
         self.plan_pose = np.zeros((n, 3))
         self.waypoints = np.zeros((n, points, 2))
@@ -82,4 +101,4 @@ class Tracker:
         used_up = np.hypot(w[:, -1, 0], w[:, -1, 1]) < 0.25
         w = np.where(used_up[:, None, None], self.waypoints, w)
         target = np.where(self.speed < self.STOP_BELOW, 0.0, self.speed)
-        return pure_pursuit(w, np.broadcast_to(np.asarray(speed, float), target.shape), self.geometry), target
+        return pure_pursuit(w, np.broadcast_to(np.asarray(speed, float), target.shape), self.geometry, self.lookahead), target
