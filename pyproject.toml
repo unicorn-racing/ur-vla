@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ur-vla"
+version = "0.1.0"
+description = "A small vision-language-action model that drives a 1/10 race car and says why"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "UNICORN Racing"}]
+dependencies = ["numpy>=1.24", "pillow>=10"]   # enough to connect a car to a policy server
+
+[project.optional-dependencies]
+# runs the model itself
+model = ["torch>=2.6", "transformers>=5.10,<5.40", "safetensors", "huggingface_hub"]
+# simulator: evaluation, videos, data, training (NVIDIA GPU)
+sim = [
+  "ur-vla[model]",
+  "torchvision",
+  "scipy",
+  "pyyaml",
+  "mujoco>=3.12,<3.13",
+  "mujoco-warp>=3.12,<3.13",
+  "warp-lang>=1.17,<1.18",
+  "ur-mujoco @ git+https://github.com/unicorn-racing/ur-mujoco@eae01029e764aec42be2f3090969053b16f6caa1",
+]
+test = ["pytest", "opencv-python-headless"]
+
+[tool.setuptools.packages.find]
+include = ["ur_vla*"]
+
+[tool.setuptools.package-data]
+ur_vla_sim = ["slash.yaml", "assets/*", "assets/*/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py310"
+extend-exclude = ["ur_vla_sim/car.py"]   # GPU kernel: Warp needs the float(0.0) that ruff would simplify
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B905", "B904", "E501"]
+

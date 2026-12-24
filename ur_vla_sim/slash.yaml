@@ -1,0 +1,41 @@
+# Traxxas Slash 1/10 with UNICORN's top deck. Spec frame: floor under the rear axle, x forward, y left, z up. SI units.
+# basis: measured, derived, estimated (from photos) or assumed. Tyre, motor and servo: see car.py (ur-mujoco).
+
+mass: {value: 3.782, basis: derived, note: "sum of weighed assemblies and estimated wheel corners"}
+com: {value: [0.1626, -0.0046, 0.0571], basis: estimated, note: "from item positions, +-15 mm; the height is uncertain"}
+inertia_diag: {value: [0.0162, 0.0388, 0.05203], basis: estimated, note: "point masses and a box"}
+wheel_radius: {value: 0.054, basis: measured, note: "unloaded tyre 108 mm / 2"}
+wheel_centers: {value: {fl: [0.335, 0.126, 0.054], fr: [0.335, -0.126, 0.054], rl: [0.0, 0.122, 0.054], rr: [0.0, -0.122, 0.054]}, basis: estimated, note: "wheelbase 0.335 +-0.015, track 0.252 / 0.244 +-0.008, from photos"}
+travel_droop_front: {value: 0.0118, basis: assumed, note: "wheel travel below the design (rest) pose"}
+travel_droop_rear: {value: 0.0132, basis: assumed, note: "wheel travel below the design (rest) pose"}
+max_wheel_angle_deg: {value: 30.0, basis: assumed, note: ""}
+hold_v: {value: 0.3, basis: assumed, note: "below this speed the stiction force blends in"}
+bristle_k: {value: 4000.0, basis: assumed, note: "N/m per wheel at the static load"}
+bristle_c: {value: 60.0, basis: assumed, note: "N s/m per wheel"}
+hold_brake_force: {value: 20.0, basis: assumed, note: "N per wheel at speed command 0"}
+suspension:
+  basis: assumed
+  note: springs [N/m], dampers [N s/m], travel [m]; chosen by eye, not measured on the car
+  value:
+    k_front: 300.0
+    k_rear: 300.0
+    c_front: 25.0
+    c_rear: 25.0
+    sag_front: 0.03
+    sag_rear: 0.03
+    bump_front: 0.06
+    bump_rear: 0.06
+    bump_k: 20000.0
+    bump_c_compress: 300.0
+    bump_c_rebound: 1500.0
+    chassis_on: 1.0
+    chassis_k: 30000.0
+    chassis_c_compress: 400.0
+    chassis_c_rebound: 2000.0
+    chassis_mu: 0.35
+    chassis_clearance: 0.03
+    chassis_half_length: 0.12
+    chassis_half_width: 0.05
+    tire_on: 1.0
+    tire_k: 8000.0
+    tire_c: 30.0

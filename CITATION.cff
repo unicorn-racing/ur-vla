@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+title: "UR-VLA: a small vision-language-action model that drives a 1/10 race car and says why"
+message: "If you use this software, please cite it as below."
+type: software
+authors:
+  - name: "UNICORN Racing"
+repository-code: "https://github.com/unicorn-racing/ur-vla"
+license: MIT
+version: 0.1.0
+date-released: 2026-12-24
