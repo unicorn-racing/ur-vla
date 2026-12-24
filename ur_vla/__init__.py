@@ -1,10 +1,21 @@
 """UR-VLA core: the model, the path tracker and the driver. Nothing here depends on a simulator or on ROS."""
 
 from .language import INSTRUCTIONS, instruction
-from .tracker import Tracker, VehicleGeometry
+from .tracker import Lookahead, Tracker, VehicleGeometry
 
 __version__ = "0.1.0"
-__all__ = ["INSTRUCTIONS", "instruction", "Tracker", "VehicleGeometry", "Plan", "Policy", "RemotePolicy", "Driver", "load_policy"]
+__all__ = [
+    "INSTRUCTIONS",
+    "instruction",
+    "Lookahead",
+    "Tracker",
+    "VehicleGeometry",
+    "Plan",
+    "Policy",
+    "RemotePolicy",
+    "Driver",
+    "load_policy",
+]
 
 
 def __getattr__(name):  # torch is imported only when the model itself is used

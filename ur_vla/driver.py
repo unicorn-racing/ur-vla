@@ -18,13 +18,14 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from .interface import Plan
-from .tracker import Tracker, VehicleGeometry
+from .tracker import Lookahead, Tracker
 
 
 @dataclass
 class DriverConfig:
     instruction: str = "Drive safely. Stay behind the car ahead."
     max_speed: float = 1.0  # [m/s] the model's target is cut to this
+    lookahead: Lookahead = Lookahead()  # of the pure pursuit steering
     image_timeout: float = 0.5  # [s] newest image
     motion_timeout: float = 0.2  # [s] newest wheel speed / gyro
     plan_timeout: float = 1.5  # [s] since the image of the plan being followed
@@ -45,7 +46,7 @@ class Command:
 class Driver:
     def __init__(self, policy, config=None, geometry=None):
         self.policy, self.config = policy, config or DriverConfig()
-        self.tracker = Tracker(1, geometry or VehicleGeometry())
+        self.tracker = Tracker(1, geometry, lookahead=self.config.lookahead)
         self.plan: Plan | None = None
         self.plan_stamp = None  # stamp of the image the plan was made from
         self.error = ""  # last exception of the policy
